@@ -1,0 +1,81 @@
+diff --git a/frontend/src/pages/onboarding/OnboardingPage.tsx b/frontend/src/pages/onboarding/OnboardingPage.tsx
+index 2634822..dca3667 100644
+--- a/frontend/src/pages/onboarding/OnboardingPage.tsx
++++ b/frontend/src/pages/onboarding/OnboardingPage.tsx
+@@ -59,7 +59,11 @@ export default function OnboardingPage() {
+   const content = BODY[step];
+ 
+   const finish = async () => {
+-    await save(user.id, { ...draft, onboardingCompleted: true });
++    try {
++      await save(user.id, { ...draft, onboardingCompleted: true });
++    } catch (err) {
++      console.error('Onboarding save failed', err);
++    }
+     const finalPrefs = { ...stored, ...draft };
+     if (finalPrefs.workspaceType === 'team') {
+       try {
+diff --git a/frontend/src/services/settingsService.ts b/frontend/src/services/settingsService.ts
+index 2064283..6fdec5e 100644
+--- a/frontend/src/services/settingsService.ts
++++ b/frontend/src/services/settingsService.ts
+@@ -1,7 +1,7 @@
+ import type { SettingsService } from '@/api/contracts';
+ import { mockSettingsService } from '@/api/mock/mockSettingsService';
+-import { useMocks } from '@/services/serviceMode';
+-import { unimplementedService } from '@/services/unimplementedService';
+ 
+-// Swap point: export a REST adapter built on '@/api/adapters/http/httpClient' when VITE_API_URL is set.
+-export const settingsService: SettingsService = useMocks() ? mockSettingsService : unimplementedService<SettingsService>('settingsService');
++// The backend has no /me/preferences endpoint yet. Preferences (onboarding flag, theme, hours...)
++// are stored per user in localStorage in every mode, so onboarding and settings work with the HTTP backend.
++// Swap for a REST adapter once PATCH /me/preferences exists.
++export const settingsService: SettingsService = mockSettingsService;
+diff --git a/frontend/src/store/notificationStore.ts b/frontend/src/store/notificationStore.ts
+index 91246f1..f7e9bcd 100644
+--- a/frontend/src/store/notificationStore.ts
++++ b/frontend/src/store/notificationStore.ts
+@@ -26,7 +26,14 @@ export const useNotificationStore = create<NotificationState>()((set, get) => ({
+     if (prevUnsub) prevUnsub();
+ 
+     set({ userId });
+-    const items = await notificationService.list(userId);
++    let items: Awaited<ReturnType<typeof notificationService.list>>;
++    try {
++      items = await notificationService.list(userId);
++    } catch (err) {
++      console.error('Failed to load notifications', err);
++      set({ items: [], unsubscribe: null });
++      return;
++    }
+     set({ items });
+ 
+     const unsub = notificationService.subscribe((notification) => {
+diff --git a/frontend/src/store/preferencesStore.ts b/frontend/src/store/preferencesStore.ts
+index 5443f9c..247a4bb 100644
+--- a/frontend/src/store/preferencesStore.ts
++++ b/frontend/src/store/preferencesStore.ts
+@@ -16,11 +16,21 @@ export const usePreferencesStore = create<PreferencesState>()((set) => ({
+   status: 'idle',
+   load: async (userId) => {
+     set({ status: 'loading' });
+-    set({ prefs: await settingsService.getPreferences(userId), status: 'ready' });
++    try {
++      set({ prefs: await settingsService.getPreferences(userId), status: 'ready' });
++    } catch (err) {
++      console.error('Failed to load preferences, using defaults', err);
++      // Never leave status on 'loading': RequireOnboarded would show the loader forever.
++      set({ prefs: DEFAULT_PREFERENCES, status: 'ready' });
++    }
+   },
+   save: async (userId, patch) => {
+     set((s) => ({ prefs: { ...s.prefs, ...patch } }));
+-    await settingsService.savePreferences(userId, patch);
++    try {
++      await settingsService.savePreferences(userId, patch);
++    } catch (err) {
++      console.error('Failed to save preferences', err);
++    }
+   },
+   reset: () => set({ prefs: DEFAULT_PREFERENCES, status: 'idle' }),
+ }));
