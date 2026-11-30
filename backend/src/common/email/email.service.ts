@@ -34,15 +34,19 @@ export class LogEmailService implements EmailService {
     const driver = config.get<string>('EMAIL_DRIVER') ?? 'log';
 
     if (this.isProduction && driver === 'log') {
-      throw new Error(
-        'EMAIL_DRIVER=log is not allowed in production. Configure a real email driver.',
+      this.logger.warn(
+        'EMAIL_DRIVER=log in production: invitation emails are NOT delivered.',
       );
     }
   }
 
   async sendInvitation(input: InvitationEmailInput): Promise<void> {
     if (this.isProduction) {
-      throw new Error('LogEmailService cannot send email in production.');
+      // No delivery driver yet: do not fail the request and do not log the accept link.
+      this.logger.warn(
+        `Invitation email not delivered (no email driver): workspace="${input.workspaceName}" role=${input.role}`,
+      );
+      return;
     }
 
     this.logger.log(
