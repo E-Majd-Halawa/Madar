@@ -59,7 +59,11 @@ export default function OnboardingPage() {
   const content = BODY[step];
 
   const finish = async () => {
-    await save(user.id, { ...draft, onboardingCompleted: true });
+    try {
+      await save(user.id, { ...draft, onboardingCompleted: true });
+    } catch (err) {
+      console.error('Onboarding save failed', err);
+    }
     const finalPrefs = { ...stored, ...draft };
     if (finalPrefs.workspaceType === 'team') {
       try {

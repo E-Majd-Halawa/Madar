@@ -26,7 +26,14 @@ export const useNotificationStore = create<NotificationState>()((set, get) => ({
     if (prevUnsub) prevUnsub();
 
     set({ userId });
-    const items = await notificationService.list(userId);
+    let items: Awaited<ReturnType<typeof notificationService.list>>;
+    try {
+      items = await notificationService.list(userId);
+    } catch (err) {
+      console.error('Failed to load notifications', err);
+      set({ items: [], unsubscribe: null });
+      return;
+    }
     set({ items });
 
     const unsub = notificationService.subscribe((notification) => {
