@@ -51,7 +51,12 @@ export const useNotificationStore = create<NotificationState>()((set, get) => ({
 
   refresh: async () => {
     const { userId } = get();
-    if (userId) set({ items: await notificationService.list(userId) });
+    if (!userId) return;
+    try {
+      set({ items: await notificationService.list(userId) });
+    } catch (err) {
+      console.error('Failed to refresh notifications', err);
+    }
   },
 
   markRead: async (id, read) => {

@@ -20,3 +20,12 @@ export interface CandidateUser {
   name: string;
   avatar: string | null;
 }
+
+export interface PendingInvite {
+  id: string;
+  email: string;
+  role: WorkspaceRole;
+  department: string;
+  invitedBy: string;
+  invitedAt: string;
+}

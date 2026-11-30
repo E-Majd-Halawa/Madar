@@ -95,7 +95,15 @@ export async function http<T>(path: string, init: RequestInit = {}): Promise<T> 
       throw new HttpError(response.status, message, code, fieldErrors);
     }
 
-    return (response.status === 204 ? undefined : await response.json()) as T;
+    if (
+      response.status === 204 ||
+      response.status === 205 ||
+      response.headers.get('Content-Length') === '0'
+    ) {
+      return undefined as T;
+    }
+    const text = await response.text();
+    return (text.trim() === '' ? undefined : JSON.parse(text)) as T;
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw new HttpError(0, 'Request timed out', 'request_timeout');

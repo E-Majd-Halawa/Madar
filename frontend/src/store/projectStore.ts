@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 import { activityService } from '@/services/activityService';
 import { projectService } from '@/services/projectService';
+import { useMocks } from '@/services/serviceMode';
 import type { Project, ProjectFile } from '@/types';
+
+const useHttp = !useMocks();
 
 const INITIAL_PROJECT_FILES: Record<string, ProjectFile[]> = {
   'p-101': [
@@ -102,7 +105,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
   projects: [],
   status: 'idle',
   selectedProject: null,
-  filesByProjectId: INITIAL_PROJECT_FILES,
+  filesByProjectId: useHttp ? {} : INITIAL_PROJECT_FILES,
 
   load: async (workspaceId) => {
     set({ status: 'loading' });
@@ -118,14 +121,16 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
     try {
       const project = await projectService.create(input);
       set((s) => ({ projects: [project, ...s.projects] }));
-      void activityService.record({
-        workspaceId: project.workspaceId,
-        actorId,
-        action: 'project_created',
-        targetType: 'project',
-        targetName: project.name,
-        metadata: { projectId: project.id },
-      });
+      if (!useHttp) {
+        void activityService.record({
+          workspaceId: project.workspaceId,
+          actorId,
+          action: 'project_created',
+          targetType: 'project',
+          targetName: project.name,
+          metadata: { projectId: project.id },
+        });
+      }
       return project;
     } catch {
       return null;
@@ -145,7 +150,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
 
     try {
       const updated = await projectService.update(id, patch);
-      if (actorId) {
+      if (!useHttp && actorId) {
         void activityService.record({
           workspaceId: updated.workspaceId,
           actorId,
@@ -174,7 +179,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
 
     try {
       await projectService.remove(id);
-      if (actorId) {
+      if (!useHttp && actorId) {
         void activityService.record({
           workspaceId: target.workspaceId,
           actorId,

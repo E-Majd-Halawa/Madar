@@ -29,13 +29,20 @@ interface TaskState {
   reset: () => void;
 }
 
+const useHttp = Boolean(import.meta.env.VITE_API_URL);
+
 export const useTaskStore = create<TaskState>()((set, get) => {
   /** Optimistic: the UI changes first, then the service confirms (or the change is rolled back). */
   const apply = async (id: string, patch: TaskPatch) => {
     const before = get().tasks;
     set({ tasks: before.map((t) => (t.id === id ? { ...t, ...patch, updatedAt: new Date().toISOString() } : t)) });
     try {
-      await taskService.update(id, patch);
+      const updated = await taskService.update(id, patch);
+      set((s) => {
+        let tasks = s.tasks.map((t) => (t.id === id ? updated : t));
+        if (updated.spawned) tasks = [updated.spawned as Task, ...tasks];
+        return { tasks };
+      });
     } catch {
       set({ tasks: before });
     }
@@ -90,20 +97,22 @@ export const useTaskStore = create<TaskState>()((set, get) => {
       try {
         const task = await taskService.create(input);
         set((s) => ({ tasks: [task, ...s.tasks] }));
-        void activityService.record({
-          workspaceId: task.workspaceId,
-          actorId,
-          action: 'task_created',
-          targetType: 'task',
-          targetName: task.title,
-        });
-        if (task.assigneeId && task.assigneeId !== actorId) {
-          void notificationService.push({
-            userId: task.assigneeId,
-            type: 'task_assigned',
-            title: `You were assigned to ${task.title}`,
-            href: '/app/tasks',
+        if (!useHttp) {
+          void activityService.record({
+            workspaceId: task.workspaceId,
+            actorId,
+            action: 'task_created',
+            targetType: 'task',
+            targetName: task.title,
           });
+          if (task.assigneeId && task.assigneeId !== actorId) {
+            void notificationService.push({
+              userId: task.assigneeId,
+              type: 'task_assigned',
+              title: `You were assigned to ${task.title}`,
+              href: '/app/tasks',
+            });
+          }
         }
         return task;
       } catch {
@@ -118,7 +127,7 @@ export const useTaskStore = create<TaskState>()((set, get) => {
       const wasCompleted = task?.status === 'completed';
       const completedAt = status === 'completed' ? new Date().toISOString() : null;
       await apply(id, { status, completedAt });
-      if (status === 'completed' && !wasCompleted && task) {
+      if (!useHttp && status === 'completed' && !wasCompleted && task) {
         void handleRecurrence(task);
       }
     },
@@ -140,17 +149,22 @@ export const useTaskStore = create<TaskState>()((set, get) => {
       }
 
       try {
-        await taskService.update(id, { status: newStatus, completedAt });
+        const updated = await taskService.update(id, { status: newStatus, completedAt });
+        if (updated.spawned) {
+          set((s) => ({ tasks: [updated.spawned as Task, ...s.tasks] }));
+        }
         if (newStatus === 'completed' && task.status !== 'completed') {
-          void activityService.record({
-            workspaceId: task.workspaceId,
-            actorId: task.assigneeId ?? task.creatorId,
-            action: 'task_completed',
-            targetType: 'task',
-            targetName: task.title,
-          });
+          if (!useHttp) {
+            void activityService.record({
+              workspaceId: task.workspaceId,
+              actorId: task.assigneeId ?? task.creatorId,
+              action: 'task_completed',
+              targetType: 'task',
+              targetName: task.title,
+            });
+          }
           void useNotificationStore.getState().refresh();
-          void handleRecurrence(task);
+          if (!useHttp) void handleRecurrence(task);
         }
       } catch {
         set({ tasks: before });
@@ -215,13 +229,15 @@ export const useTaskStore = create<TaskState>()((set, get) => {
       };
       const comments = [...(task.comments ?? []), newComment];
       await apply(taskId, { comments });
-      void activityService.record({
-        workspaceId: task.workspaceId,
-        actorId: authorId,
-        action: 'task_updated',
-        targetType: 'task',
-        targetName: task.title,
-      });
+      if (!useHttp) {
+        void activityService.record({
+          workspaceId: task.workspaceId,
+          actorId: authorId,
+          action: 'task_updated',
+          targetType: 'task',
+          targetName: task.title,
+        });
+      }
     },
 
     logTime: async (taskId, minutes) => {
@@ -237,15 +253,17 @@ export const useTaskStore = create<TaskState>()((set, get) => {
       const done = task.status === 'completed';
       await apply(id, { status: done ? 'todo' : 'completed', completedAt: done ? null : new Date().toISOString() });
       if (!done) {
-        void activityService.record({
-          workspaceId: task.workspaceId,
-          actorId: task.assigneeId ?? task.creatorId,
-          action: 'task_completed',
-          targetType: 'task',
-          targetName: task.title,
-        });
+        if (!useHttp) {
+          void activityService.record({
+            workspaceId: task.workspaceId,
+            actorId: task.assigneeId ?? task.creatorId,
+            action: 'task_completed',
+            targetType: 'task',
+            targetName: task.title,
+          });
+        }
         void useNotificationStore.getState().refresh();
-        void handleRecurrence(task);
+        if (!useHttp) void handleRecurrence(task);
       }
     },
 

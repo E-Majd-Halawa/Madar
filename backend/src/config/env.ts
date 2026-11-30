@@ -49,6 +49,13 @@ export const envSchema = z.object({
   THROTTLE_WRITE_LIMIT: z.coerce.number().int().positive().default(60),
   THROTTLE_READ_LIMIT: z.coerce.number().int().positive().default(300),
   PUBLIC_WEB_URL: z.string().default('http://localhost:5173'),
+  /**
+   * Phase 3 ships the `log` driver only. Add `smtp` here together with an
+   * SmtpEmailService implementation before using it in production.
+   */
+  EMAIL_DRIVER: z.enum(['log']).default('log'),
+  FILE_STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
+  WORKSPACE_QUOTA_MB: z.coerce.number().int().positive().default(100),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -74,6 +81,16 @@ export function validateEnv(
   if (env.NODE_ENV === 'production' && !env.CORS_ORIGINS && !env.FRONTEND_URL) {
     throw new Error(
       'Invalid environment configuration:\n  - CORS_ORIGINS or FRONTEND_URL: required in production',
+    );
+  }
+  if (env.NODE_ENV === 'production' && env.EMAIL_DRIVER === 'log') {
+    console.warn(
+      '[env] EMAIL_DRIVER=log: invitation emails are only logged, not delivered.',
+    );
+  }
+  if (env.NODE_ENV === 'production' && env.FILE_STORAGE_DRIVER === 'local') {
+    console.warn(
+      '[env] FILE_STORAGE_DRIVER=local: uploaded files are lost on redeploy. Use s3 for persistence.',
     );
   }
   if (!env.JWT_ACCESS_SECRET) {
