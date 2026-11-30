@@ -21,15 +21,19 @@ export default function AnalyticsPage() {
   const [range, setRange] = useState<'7' | '30' | '90'>('30');
   const [data, setData] = useState<AnalyticsOverview | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let mounted = true;
     async function load() {
       setLoading(true);
+      setFailed(false);
       try {
         const overview = await analyticsService.getOverview(user?.id || 'u-001', range);
         if (mounted) setData(overview);
       } catch {
+        if (mounted) setFailed(true);
         toast.error(t('analytics.loadError', 'Failed to load analytics data.'));
       } finally {
         if (mounted) setLoading(false);
@@ -37,7 +41,7 @@ export default function AnalyticsPage() {
     }
     load();
     return () => { mounted = false; };
-  }, [user?.id, range, t]);
+  }, [user?.id, range, t, reloadKey]);
 
   const handleExportCsv = () => {
     if (!data) return;
@@ -52,6 +56,20 @@ export default function AnalyticsPage() {
     link.remove();
     toast.success(t('analytics.exportSuccess', 'Analytics CSV exported successfully.'));
   };
+
+  if (failed && !loading) {
+    return (
+      <div className="max-w-6xl mx-auto pb-12">
+        <Card className="p-8 text-center space-y-4">
+          <AlertTriangle className="w-10 h-10 text-danger/80 mx-auto" aria-hidden />
+          <p className="text-sm text-text-muted">{t('analytics.loadError', 'Failed to load analytics data.')}</p>
+          <Button variant="primary" onClick={() => setReloadKey((k) => k + 1)}>
+            {t('common.retry', 'Retry')}
+          </Button>
+        </Card>
+      </div>
+    );
+  }
 
   if (loading || !data) {
     return (

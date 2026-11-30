@@ -15,6 +15,23 @@ interface ErrorBoundaryProps {
   onError?: (error: Error, errorInfo: ErrorInfo) => void;
 }
 
+function ErrorFallback({ error, onRetry }: { error: Error | null; onRetry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className={cn('glass rounded-2xl p-6 text-center', 'min-h-[200px] flex flex-col items-center justify-center')}>
+      <AlertTriangle className="size-12 text-danger/80 mb-4" aria-hidden />
+      <h2 className="text-lg font-semibold mb-2">{t('errors.somethingWrong')}</h2>
+      <p className="text-sm text-muted mb-4 max-w-md">
+        {t('errors.caughtError', { message: error?.message ?? t('errors.unknown') })}
+      </p>
+      <Button variant="primary" onClick={onRetry}>
+        <RefreshCw className="size-4 me-2" aria-hidden />
+        {t('common.retry')}
+      </Button>
+    </div>
+  );
+}
+
 /**
  * Class-based error boundary for catching React component errors.
  * Logs errors and displays a user-friendly fallback UI.
@@ -41,20 +58,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         return this.props.fallback;
       }
 
-      const { t } = useTranslation();
-      return (
-        <div className={cn('glass rounded-2xl p-6 text-center', 'min-h-[200px] flex flex-col items-center justify-center')}>
-          <AlertTriangle className="size-12 text-danger/80 mb-4" aria-hidden />
-          <h2 className="text-lg font-semibold mb-2">{t('errors.somethingWrong')}</h2>
-          <p className="text-sm text-muted mb-4 max-w-md">
-            {t('errors.caughtError', { message: this.state.error?.message ?? t('errors.unknown') })}
-          </p>
-          <Button variant="primary" onClick={this.handleRetry}>
-            <RefreshCw className="size-4 me-2" aria-hidden />
-            {t('common.retry')}
-          </Button>
-        </div>
-      );
+      return <ErrorFallback error={this.state.error} onRetry={this.handleRetry} />;
     }
 
     return this.props.children;

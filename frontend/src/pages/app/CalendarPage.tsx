@@ -39,6 +39,9 @@ export default function CalendarPage() {
       })
       .then((items) => {
         if (active) setServiceItems(items);
+      })
+      .catch(() => {
+        if (active) setServiceItems([]);
       });
 
     return () => {
