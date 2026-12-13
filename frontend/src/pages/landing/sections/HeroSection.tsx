@@ -35,11 +35,11 @@ export function HeroSection() {
 
   return (
     <section ref={section} className="relative">
-      {/* Ambient emerald backdrop accents behind the hero window (starfield stays visible) */}
+      {/* Ambient theme-colored backdrop accents behind the hero window (starfield stays visible) */}
       <div aria-hidden className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-        <div className="absolute inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.35),transparent_62%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-64 bg-[radial-gradient(ellipse_at_bottom,rgba(5,150,105,0.3),transparent_62%)]" />
-        <div className="absolute left-1/2 top-1/2 h-72 w-[90%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(52,211,153,0.12),transparent_70%)] blur-2xl" />
+        <div className="absolute inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_at_top,rgb(var(--accent)_/_0.35),transparent_62%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-64 bg-[radial-gradient(ellipse_at_bottom,rgb(var(--accent)_/_0.3),transparent_62%)]" />
+        <div className="absolute left-1/2 top-1/2 h-72 w-[90%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgb(var(--accent)_/_0.12),transparent_70%)] blur-2xl" />
         <svg
           className="absolute left-1/2 top-4 w-[140%] -translate-x-1/2 opacity-80"
           viewBox="0 0 1200 200"
@@ -48,13 +48,13 @@ export function HeroSection() {
         >
           <path
             d="M0 120 C 200 40, 400 200, 600 100 S 1000 20, 1200 120"
-            stroke="#10B981"
+            stroke="rgb(var(--accent))"
             strokeWidth="2"
             strokeOpacity="0.6"
           />
           <path
             d="M0 160 C 250 90, 450 180, 650 130 S 950 60, 1200 150"
-            stroke="#34D399"
+            stroke="rgb(var(--accent))"
             strokeWidth="1.5"
             strokeOpacity="0.45"
           />
@@ -67,13 +67,13 @@ export function HeroSection() {
         >
           <path
             d="M0 80 C 200 160, 400 0, 600 100 S 1000 180, 1200 80"
-            stroke="#059669"
+            stroke="rgb(var(--accent))"
             strokeWidth="2"
             strokeOpacity="0.6"
           />
           <path
             d="M0 40 C 250 110, 450 20, 650 70 S 950 140, 1200 50"
-            stroke="#0D9488"
+            stroke="rgb(var(--accent))"
             strokeWidth="1.5"
             strokeOpacity="0.45"
           />
@@ -81,7 +81,7 @@ export function HeroSection() {
       </div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-6 pt-2 pb-20 sm:pt-4 lg:pt-5 lg:pb-16">
-        <div className="relative mx-auto mb-6 w-full max-w-[1200px] rounded-3xl border border-emerald-500/20 bg-surface/95 p-5 text-fg shadow-[0_24px_70px_-24px_rgba(16,185,129,0.28)] backdrop-blur-md sm:mb-8 sm:p-7 lg:p-9">
+        <div className="relative mx-auto mb-6 w-full max-w-[1200px] rounded-3xl border border-accent/20 bg-surface/95 p-5 text-fg shadow-[0_24px_70px_-24px_rgb(var(--accent)_/_0.28)] backdrop-blur-md sm:mb-8 sm:p-7 lg:p-9">
           <div
             dir={isRtl ? 'rtl' : 'ltr'}
             className="grid grid-cols-1 gap-8 items-center lg:grid-cols-12 max-w-7xl mx-auto"
